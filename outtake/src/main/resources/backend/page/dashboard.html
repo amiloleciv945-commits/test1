@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>数据驾驶舱</title>
+    <link rel="stylesheet" href="../../plugins/element-ui/index.css" />
+    <link rel="stylesheet" href="../../styles/common.css" />
+    <style>
+        .dashboard-container { padding: 20px; }
+        .data-card {
+            display: flex; justify-content: space-around; margin-bottom: 30px;
+        }
+        .card-item {
+            background: #fff; padding: 20px; border-radius: 8px; width: 30%;
+            box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1); text-align: center;
+        }
+        .num { font-size: 32px; font-weight: bold; color: #409EFF; margin-top: 10px;}
+        .label { color: #666; font-size: 16px; }
+        #chart-container {
+            background: #fff; padding: 20px; border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0,0,0,0.1); height: 500px;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container" id="app">
+    <div class="data-card">
+        <div class="card-item">
+            <div class="label">今日订单数</div>
+            <div class="num">{{ reportData.todayOrderCount }}</div>
+        </div>
+        <div class="card-item">
+            <div class="label">今日营业额</div>
+            <div class="num">¥ {{ reportData.todayRevenue }}</div>
+        </div>
+        <div class="card-item">
+            <div class="label">系统状态</div>
+            <div class="num" style="color: #67C23A">运行中</div>
+        </div>
+    </div>
+
+    <div id="chart-container"></div>
+</div>
+
+<script src="../../plugins/vue/vue.js"></script>
+<script src="../../plugins/axios/axios.min.js"></script>
+<script src="../../plugins/element-ui/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.0/dist/echarts.min.js"></script>
+
+<script>
+        new Vue({
+            el: '#app',
+            data() {
+                return {
+                    reportData: {
+                        todayOrderCount: 0,
+                        todayRevenue: 0
+                    }
+                }
+            },
+            created() {
+                this.initData();
+            },
+            methods: {
+                initData() {
+                    // 1. 请求后端接口
+                    axios.get('/report/dashboard').then(res => {
+                        if (res.data.code === 1) {
+                            this.reportData = res.data.data;
+                            // 2. 数据回来后，渲染图表
+                            this.drawChart(res.data.data.top10);
+                        } else {
+                            this.$message.error(res.data.msg);
+                        }
+                    });
+                },
+                drawChart(top10List) {
+                    // 准备数据
+                    const names = top10List.map(item => item.name);
+                    const values = top10List.map(item => item.value);
+
+                    // 初始化 ECharts
+                    var myChart = echarts.init(document.getElementById('chart-container'));
+                    var option = {
+                        title: { text: '🔥 热销菜品 Top 10', left: 'center' },
+                        tooltip: { trigger: 'axis' },
+                        xAxis: {
+                            type: 'category',
+                            data: names,
+                            axisLabel: { interval: 0, rotate: 30 } // 防止名字太长重叠
+                        },
+                        yAxis: { type: 'value' },
+                        series: [{
+                            data: values,
+                            type: 'bar',
+                            itemStyle: { color: '#409EFF' },
+                            barWidth: '40%'
+                        }]
+                    };
+                    myChart.setOption(option);
+                }
+            }
+        })
+    </script>
+</body>
+</html>
